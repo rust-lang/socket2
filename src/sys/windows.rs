@@ -808,12 +808,26 @@ fn into_ms(duration: Option<Duration>) -> u32 {
     })
 }
 
-pub(crate) fn set_tcp_keepalive(socket: RawSocket, keepalive: &TcpKeepalive) -> io::Result<()> {
-    let mut tcp_keepalive = tcp_keepalive {
+/// Windows' documented defaults for a TCP socket's keep-alive timeout and
+/// interval (see the `SIO_KEEPALIVE_VALS` documentation).
+const DEFAULT_KEEPALIVE_TIME: Duration = Duration::from_secs(2 * 60 * 60);
+const DEFAULT_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(1);
+
+/// `SIO_KEEPALIVE_VALS` always sets both the timeout and the interval, so a
+/// field the caller left unset gets the Windows default rather than 0 (0
+/// would start probing at once, or send every probe back to back).
+fn keepalive_vals(keepalive: &TcpKeepalive) -> tcp_keepalive {
+    tcp_keepalive {
         onoff: 1,
-        keepalivetime: into_ms(keepalive.time),
-        keepaliveinterval: into_ms(keepalive.interval),
-    };
+        keepalivetime: into_ms(Some(keepalive.time.unwrap_or(DEFAULT_KEEPALIVE_TIME))),
+        keepaliveinterval: into_ms(Some(
+            keepalive.interval.unwrap_or(DEFAULT_KEEPALIVE_INTERVAL),
+        )),
+    }
+}
+
+pub(crate) fn set_tcp_keepalive(socket: RawSocket, keepalive: &TcpKeepalive) -> io::Result<()> {
+    let mut tcp_keepalive = keepalive_vals(keepalive);
 
     let mut out = 0;
     syscall!(
@@ -1182,6 +1196,25 @@ impl FromRawSocket for crate::Socket {
     unsafe fn from_raw_socket(socket: StdRawSocket) -> crate::Socket {
         crate::Socket::from_raw(socket as RawSocket)
     }
+}
+
+#[test]
+fn keepalive_vals_use_windows_defaults_for_unset_fields() {
+    let vals = keepalive_vals(&TcpKeepalive::new().with_time(Duration::from_secs(10)));
+    assert_eq!(vals.keepalivetime, 10_000);
+    assert_eq!(vals.keepaliveinterval, 1_000);
+
+    let vals = keepalive_vals(&TcpKeepalive::new().with_interval(Duration::from_secs(5)));
+    assert_eq!(vals.keepalivetime, 7_200_000);
+    assert_eq!(vals.keepaliveinterval, 5_000);
+
+    let vals = keepalive_vals(
+        &TcpKeepalive::new()
+            .with_time(Duration::from_secs(30))
+            .with_interval(Duration::from_secs(3)),
+    );
+    assert_eq!(vals.keepalivetime, 30_000);
+    assert_eq!(vals.keepaliveinterval, 3_000);
 }
 
 #[test]

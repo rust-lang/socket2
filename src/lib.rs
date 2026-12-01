@@ -515,7 +515,8 @@ impl TcpKeepalive {
     /// `TCP_KEEPIDLE` on all other Unix operating systems, except
     /// OpenBSD and Haiku which don't support any way to set this
     /// option. On Windows, this sets the value of the `tcp_keepalive`
-    /// struct's `keepalivetime` field.
+    /// struct's `keepalivetime` field; if no interval is set, the interval
+    /// is the Windows default of 1 second.
     ///
     /// Some platforms specify this value in seconds, so sub-second
     /// specifications may be omitted.
@@ -527,7 +528,8 @@ impl TcpKeepalive {
     }
 
     /// Set the value of the `TCP_KEEPINTVL` option. On Windows, this sets the
-    /// value of the `tcp_keepalive` struct's `keepaliveinterval` field.
+    /// value of the `tcp_keepalive` struct's `keepaliveinterval` field; if no
+    /// time is set, the time is the Windows default of 2 hours.
     ///
     /// Sets the time interval between TCP keepalive probes.
     ///
