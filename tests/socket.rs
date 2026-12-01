@@ -14,7 +14,7 @@
 ))]
 use std::fs::File;
 use std::io;
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 use std::io::IoSlice;
 use std::io::Read;
 use std::io::Write;
@@ -22,7 +22,7 @@ use std::io::Write;
 use std::mem::MaybeUninit;
 use std::mem::{self};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
-#[cfg(not(any(target_os = "redox", target_os = "vita")))]
+#[cfg(not(target_os = "vita"))]
 use std::net::{Ipv6Addr, SocketAddrV6};
 #[cfg(all(
     feature = "all",
@@ -55,7 +55,7 @@ use std::{env, fs};
 #[cfg(windows)]
 use windows_sys::Win32::Foundation::{GetHandleInformation, HANDLE_FLAG_INHERIT};
 
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 use socket2::MaybeUninitSlice;
 #[cfg(not(target_os = "vita"))]
 use socket2::TcpKeepalive;
@@ -103,7 +103,7 @@ fn type_fmt_debug() {
         (Type::DGRAM, "SOCK_DGRAM"),
         #[cfg(all(feature = "all", not(target_os = "wasi")))]
         (Type::SEQPACKET, "SOCK_SEQPACKET"),
-        #[cfg(all(feature = "all", not(any(target_os = "redox", target_os = "wasi"))))]
+        #[cfg(all(feature = "all", not(target_os = "wasi")))]
         (Type::RAW, "SOCK_RAW"),
         (500.into(), "500"),
     ];
@@ -790,7 +790,7 @@ fn out_of_band() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))] // WASI: SO_RCVTIMEO excluded, used in test setup.
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))] // WASI: SO_RCVTIMEO excluded, used in test setup.
 fn udp_peek_sender() {
     let (socket_a, socket_b) = udp_pair_unconnected();
 
@@ -805,7 +805,7 @@ fn udp_peek_sender() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 fn send_recv_vectored() {
     let (socket_a, socket_b) = udp_pair_connected();
 
@@ -837,9 +837,9 @@ fn send_recv_vectored() {
         ])
         .unwrap();
     assert_eq!(received, 23);
-    #[cfg(all(unix, not(target_os = "redox")))]
+    #[cfg(unix)]
     assert_eq!(flags.is_end_of_record(), false);
-    #[cfg(all(unix, not(target_os = "redox")))]
+    #[cfg(unix)]
     assert_eq!(flags.is_out_of_band(), false);
     assert_eq!(flags.is_truncated(), false);
 
@@ -852,7 +852,7 @@ fn send_recv_vectored() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 fn send_from_recv_to_vectored() {
     let (socket_a, socket_b) = udp_pair_unconnected();
     let addr_a = socket_a.local_addr().unwrap();
@@ -884,9 +884,9 @@ fn send_from_recv_to_vectored() {
         .unwrap();
 
     assert_eq!(received, 18);
-    #[cfg(all(unix, not(target_os = "redox")))]
+    #[cfg(unix)]
     assert_eq!(flags.is_end_of_record(), false);
-    #[cfg(all(unix, not(target_os = "redox")))]
+    #[cfg(unix)]
     assert_eq!(flags.is_out_of_band(), false);
     assert_eq!(flags.is_truncated(), false);
     #[cfg(all(feature = "all", any(target_os = "android", target_os = "linux")))]
@@ -905,7 +905,7 @@ fn send_from_recv_to_vectored() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 fn sendmsg() {
     let (socket_a, socket_b) = udp_pair_unconnected();
 
@@ -923,7 +923,7 @@ fn sendmsg() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 fn recv_vectored_truncated() {
     let (socket_a, socket_b) = udp_pair_connected();
 
@@ -943,7 +943,7 @@ fn recv_vectored_truncated() {
 }
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
+#[cfg(not(any(target_os = "vita", target_os = "wasi")))]
 fn recv_from_vectored_truncated() {
     let (socket_a, socket_b) = udp_pair_unconnected();
     let addr_a = socket_a.local_addr().unwrap();
@@ -969,7 +969,7 @@ fn recv_from_vectored_truncated() {
 }
 
 /// Create a pair of non-connected UDP sockets suitable for unit tests.
-#[cfg(not(any(target_os = "redox", target_os = "vita")))]
+#[cfg(not(target_os = "vita"))]
 fn udp_pair_unconnected() -> (Socket, Socket) {
     // Use ephemeral ports assigned by the OS.
     let unspecified_addr = SocketAddrV6::new(Ipv6Addr::LOCALHOST, 0, 0, 0);
@@ -997,7 +997,7 @@ fn udp_pair_unconnected() -> (Socket, Socket) {
 }
 
 /// Create a pair of connected UDP sockets suitable for unit tests.
-#[cfg(not(any(target_os = "redox", target_os = "vita")))]
+#[cfg(not(target_os = "vita"))]
 fn udp_pair_connected() -> (Socket, Socket) {
     let (socket_a, socket_b) = udp_pair_unconnected();
 
@@ -1029,6 +1029,7 @@ fn tcp_keepalive() {
             target_os = "tvos",
             target_os = "watchos",
             target_os = "windows",
+            target_os = "redox",
         )
     ))]
     let params = params.with_interval(Duration::from_secs(30));
@@ -1046,7 +1047,8 @@ fn tcp_keepalive() {
             target_os = "netbsd",
             target_os = "tvos",
             target_os = "watchos",
-            target_os = "windows"
+            target_os = "windows",
+            target_os = "redox",
         )
     ))]
     let params = params.with_retries(10);
@@ -1078,6 +1080,7 @@ fn tcp_keepalive() {
             target_os = "netbsd",
             target_os = "tvos",
             target_os = "watchos",
+            target_os = "redox",
         )
     ))]
     assert_eq!(
@@ -1101,6 +1104,7 @@ fn tcp_keepalive() {
             target_os = "tvos",
             target_os = "watchos",
             target_os = "windows",
+            target_os = "redox",
         )
     ))]
     assert_eq!(socket.tcp_keepalive_retries().unwrap(), 10);
@@ -1322,6 +1326,7 @@ fn sendfile() {
         target_os = "freebsd",
         target_os = "fuchsia",
         target_os = "linux",
+        target_os = "redox",
     )
 ))]
 fn is_listener() {
@@ -1341,6 +1346,7 @@ fn is_listener() {
         // target_os = "freebsd",
         target_os = "fuchsia",
         target_os = "linux",
+        target_os = "redox",
     )
 ))]
 fn domain() {
@@ -1362,6 +1368,7 @@ fn domain() {
         target_os = "freebsd",
         target_os = "fuchsia",
         target_os = "linux",
+        target_os = "redox",
         target_os = "windows",
     )
 ))]
@@ -1512,7 +1519,7 @@ test!(
     set_send_buffer_size(SET_BUF_SIZE),
     GET_BUF_SIZE
 );
-#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+#[cfg(not(target_os = "wasi"))]
 test!(out_of_band_inline, set_out_of_band_inline(true));
 test!(reuse_address, set_reuse_address(true));
 #[cfg(all(feature = "all", windows))]
@@ -1530,11 +1537,7 @@ test!(exclusive_address, set_exclusive_address(true));
 test!(reuse_port, set_reuse_port(true));
 #[cfg(all(feature = "all", target_os = "freebsd"))]
 test!(reuse_port_lb, set_reuse_port_lb(true));
-#[cfg(all(
-    feature = "all",
-    unix,
-    not(any(target_os = "redox", target_os = "cygwin")),
-))]
+#[cfg(all(feature = "all", unix, not(target_os = "cygwin"),))]
 test!(
     #[cfg_attr(target_os = "linux", ignore = "Different value returned")]
     tcp_mss,
@@ -1588,7 +1591,6 @@ test!(IPv4 min_ttl_v4, set_min_ttl_v4(50));
 
 #[cfg(not(any(
     target_os = "fuchsia",
-    target_os = "redox",
     target_os = "solaris",
     target_os = "haiku",
     target_os = "cygwin",
@@ -1603,7 +1605,6 @@ test!(IPv4 tos_v4, set_tos_v4(96));
     target_os = "illumos",
     target_os = "netbsd",
     target_os = "openbsd",
-    target_os = "redox",
     target_os = "solaris",
     target_os = "windows",
     target_os = "vita",
