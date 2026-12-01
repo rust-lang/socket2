@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::io::{self, Read, Write};
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 use std::io::{IoSlice, IoSliceMut};
 use std::mem::MaybeUninit;
 #[cfg(not(any(target_os = "nuttx")))]
@@ -21,10 +21,10 @@ use std::os::windows::io::{FromRawSocket, IntoRawSocket};
 use std::time::Duration;
 
 use crate::sys::{self, c_int, getsockopt, setsockopt, Bool};
-#[cfg(all(unix, not(any(target_os = "redox", target_os = "horizon"))))]
+#[cfg(all(unix, not(target_os = "horizon")))]
 use crate::MsgHdrMut;
 use crate::{Domain, Protocol, SockAddr, TcpKeepalive, Type};
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 use crate::{MaybeUninitSlice, MsgHdr, RecvFlags};
 
 /// Owned wrapper around a system socket.
@@ -470,7 +470,7 @@ impl Socket {
     /// Note that the [`io::Read::read_vectored`] implementation calls this
     /// function with `buf`s of type `&mut [IoSliceMut]`, allowing initialised
     /// buffers to be used without using `unsafe`.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn recv_vectored(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -489,7 +489,7 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn recv_vectored_with_flags(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -554,7 +554,7 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn recv_from_vectored(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -573,7 +573,7 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn recv_from_vectored_with_flags(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -632,7 +632,7 @@ impl Socket {
     /// <https://github.com/microsoft/Windows-classic-samples/blob/7cbd99ac1d2b4a0beffbaba29ea63d024ceff700/Samples/Win7Samples/netds/winsock/recvmsg/rmmc.cpp>
     /// for an example (in C++).
     #[doc = man_links!(recvmsg(2))]
-    #[cfg(all(unix, not(any(target_os = "redox", target_os = "horizon"))))]
+    #[cfg(all(unix, not(target_os = "horizon")))]
     pub fn recvmsg(&self, msg: &mut MsgHdrMut<'_, '_, '_>, flags: sys::c_int) -> io::Result<usize> {
         sys::recvmsg(self.as_raw(), msg, flags)
     }
@@ -657,7 +657,7 @@ impl Socket {
     }
 
     /// Send data to the connected peer. Returns the amount of bytes written.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn send_vectored(&self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored_with_flags(bufs, 0)
     }
@@ -667,7 +667,7 @@ impl Socket {
     #[doc = man_links!(sendmsg(2))]
     ///
     /// [`send_vectored`]: Socket::send_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn send_vectored_with_flags(
         &self,
         bufs: &[IoSlice<'_>],
@@ -683,7 +683,6 @@ impl Socket {
     ///
     /// [`send`]: Socket::send
     /// [`out_of_band_inline`]: Socket::out_of_band_inline
-    #[cfg_attr(target_os = "redox", allow(rustdoc::broken_intra_doc_links))]
     #[cfg(not(target_os = "wasi"))]
     pub fn send_out_of_band(&self, buf: &[u8]) -> io::Result<usize> {
         self.send_with_flags(buf, sys::MSG_OOB)
@@ -714,7 +713,7 @@ impl Socket {
     /// Send data to a peer listening on `addr`. Returns the amount of bytes
     /// written.
     #[doc = man_links!(sendmsg(2))]
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn send_to_vectored(&self, bufs: &[IoSlice<'_>], addr: &SockAddr) -> io::Result<usize> {
         self.send_to_vectored_with_flags(bufs, addr, 0)
     }
@@ -723,7 +722,7 @@ impl Socket {
     /// arbitrary flags to the underlying `sendmsg`/`WSASendTo` call.
     ///
     /// [`send_to_vectored`]: Socket::send_to_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn send_to_vectored_with_flags(
         &self,
         bufs: &[IoSlice<'_>],
@@ -735,7 +734,7 @@ impl Socket {
 
     /// Send a message on a socket using a message structure.
     #[doc = man_links!(sendmsg(2))]
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     pub fn sendmsg(&self, msg: &MsgHdr<'_, '_, '_>, flags: sys::c_int) -> io::Result<usize> {
         sys::sendmsg(self.as_raw(), msg, flags)
     }
@@ -784,6 +783,7 @@ fn set_common_flags(socket: Socket) -> io::Result<Socket> {
             target_os = "linux",
             target_os = "netbsd",
             target_os = "openbsd",
+            target_os = "redox",
             target_os = "espidf",
             target_os = "vita",
             target_os = "cygwin",
@@ -972,7 +972,7 @@ impl Socket {
     /// For more information about this option, see [`set_out_of_band_inline`].
     ///
     /// [`set_out_of_band_inline`]: Socket::set_out_of_band_inline
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+    #[cfg(not(target_os = "wasi"))]
     pub fn out_of_band_inline(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::SOL_SOCKET, sys::SO_OOBINLINE)
@@ -986,7 +986,7 @@ impl Socket {
     /// receive data stream. Otherwise, out-of-band data is passed only when the
     /// `MSG_OOB` flag is set during receiving. As per RFC6093, TCP sockets
     /// using the Urgent mechanism are encouraged to set this flag.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+    #[cfg(not(target_os = "wasi"))]
     pub fn set_out_of_band_inline(&self, oob_inline: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1003,7 +1003,7 @@ impl Socket {
     /// For more information about this option, see [`set_passcred`].
     ///
     /// [`set_passcred`]: Socket::set_passcred
-    #[cfg(any(target_os = "linux", target_os = "cygwin"))]
+    #[cfg(any(target_os = "linux", target_os = "redox", target_os = "cygwin"))]
     pub fn passcred(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::SOL_SOCKET, sys::SO_PASSCRED)
@@ -1015,7 +1015,7 @@ impl Socket {
     ///
     /// If this option is enabled, enables the receiving of the `SCM_CREDENTIALS`
     /// control messages.
-    #[cfg(any(target_os = "linux", target_os = "cygwin"))]
+    #[cfg(any(target_os = "linux", target_os = "redox", target_os = "cygwin"))]
     pub fn set_passcred(&self, passcred: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1034,7 +1034,12 @@ impl Socket {
     /// [`set_priority`]: Socket::set_priority
     #[cfg(all(
         feature = "all",
-        any(target_os = "linux", target_os = "android", target_os = "fuchsia")
+        any(
+            target_os = "linux",
+            target_os = "android",
+            target_os = "fuchsia",
+            target_os = "redox"
+        )
     ))]
     pub fn priority(&self) -> io::Result<u32> {
         unsafe {
@@ -1049,7 +1054,12 @@ impl Socket {
     /// queueing discipline.
     #[cfg(all(
         feature = "all",
-        any(target_os = "linux", target_os = "android", target_os = "fuchsia")
+        any(
+            target_os = "linux",
+            target_os = "android",
+            target_os = "fuchsia",
+            target_os = "redox"
+        )
     ))]
     pub fn set_priority(&self, priority: u32) -> io::Result<()> {
         unsafe {
@@ -1662,7 +1672,6 @@ impl Socket {
     /// documents that not all versions of windows support `IP_TOS`.
     #[cfg(not(any(
         target_os = "fuchsia",
-        target_os = "redox",
         target_os = "solaris",
         target_os = "haiku",
         target_os = "wasi",
@@ -1681,7 +1690,6 @@ impl Socket {
     /// [`set_tos_v4`]: Socket::set_tos_v4
     #[cfg(not(any(
         target_os = "fuchsia",
-        target_os = "redox",
         target_os = "solaris",
         target_os = "haiku",
         target_os = "wasi",
@@ -1705,7 +1713,6 @@ impl Socket {
         target_os = "illumos",
         target_os = "netbsd",
         target_os = "openbsd",
-        target_os = "redox",
         target_os = "solaris",
         target_os = "haiku",
         all(target_os = "nto", not(target_env = "nto71_iosock")),
@@ -1740,7 +1747,6 @@ impl Socket {
         target_os = "illumos",
         target_os = "netbsd",
         target_os = "openbsd",
-        target_os = "redox",
         target_os = "solaris",
         target_os = "haiku",
         all(target_os = "nto", not(target_env = "nto71_iosock")),
@@ -2322,6 +2328,7 @@ impl Socket {
             target_os = "watchos",
             target_os = "cygwin",
             target_os = "nuttx",
+            target_os = "redox",
             all(target_os = "wasi", not(target_env = "p1")),
         )
     ))]
@@ -2356,6 +2363,7 @@ impl Socket {
             target_os = "cygwin",
             target_os = "windows",
             target_os = "nuttx",
+            target_os = "redox",
             all(target_os = "wasi", not(target_env = "p1")),
         )
     ))]
@@ -2456,7 +2464,7 @@ impl Read for Socket {
         self.recv(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     fn read_vectored(&mut self, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
         // Safety: both `IoSliceMut` and `MaybeUninitSlice` promise to have the
         // same layout, that of `iovec`/`WSABUF`. Furthermore, `recv_vectored`
@@ -2474,7 +2482,7 @@ impl<'a> Read for &'a Socket {
         self.recv(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     fn read_vectored(&mut self, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
         // Safety: see other `Read::read` impl.
         let bufs = unsafe { &mut *(bufs as *mut [IoSliceMut<'_>] as *mut [MaybeUninitSlice<'_>]) };
@@ -2487,7 +2495,7 @@ impl Write for Socket {
         self.send(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored(bufs)
     }
@@ -2502,7 +2510,7 @@ impl<'a> Write for &'a Socket {
         self.send(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+    #[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored(bufs)
     }
