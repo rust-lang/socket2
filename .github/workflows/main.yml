@@ -8,6 +8,8 @@ on:
 permissions: {}
 
 env:
+  # Override the resolver setting in `.cargo/config.toml`.
+  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: allow
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: full
 jobs:
@@ -44,6 +46,11 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+    - name: Generate lockfile
+      env:
+        # Prefer compatible dependencies for MSRV.
+        CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: ${{ startsWith(matrix.build, 'msrv-') && 'fallback' || env.CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS }}
+      run: cargo generate-lockfile
     - run: rustup install ${TOOLCHAIN} && rustup default ${TOOLCHAIN}
       shell: bash
       env:
@@ -51,9 +58,6 @@ jobs:
     - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
       with:
         tool: cargo-hack
-    - name: Pin windows-sys for MSRV compatibility
-      if: matrix.os == 'windows-latest' && matrix.rust == '1.70.0'
-      run: cargo update -p windows-sys --precise 0.60.2
     - name: Run tests
       run: cargo hack test --feature-powerset && cargo hack test --feature-powerset --release
   Rustfmt:
@@ -174,6 +178,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Generate lockfile
+        env:
+          # Prefer compatible dependencies.
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+        run: cargo generate-lockfile
       - name: Install Rust ${{ matrix.rust }}
         run: rustup install ${TOOLCHAIN} && rustup default ${TOOLCHAIN}
         shell: bash
