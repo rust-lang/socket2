@@ -39,9 +39,10 @@ jobs:
             rust: stable
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-    - uses: dtolnay/rust-toolchain@master
-      with:
-        toolchain: ${{ matrix.rust }}
+    - run: rustup install ${TOOLCHAIN} && rustup default ${TOOLCHAIN}
+      shell: bash
+      env:
+        TOOLCHAIN: ${{ matrix.rust }}
     - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
       with:
         tool: cargo-hack
@@ -55,9 +56,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-    - uses: dtolnay/rust-toolchain@stable
-      with:
-        components: rustfmt
+    - run: rustup install ${TOOLCHAIN} -c ${COMPONENTS} && rustup default ${TOOLCHAIN}
+      env:
+        TOOLCHAIN: stable
+        COMPONENTS: rustfmt
     - name: Check formatting
       run: cargo fmt --all -- --check
   Check:
@@ -119,9 +121,10 @@ jobs:
           - aarch64-unknown-qnx
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-    - uses: dtolnay/rust-toolchain@nightly
-      with:
-        components: rust-src
+    - run: rustup install ${TOOLCHAIN} -c ${COMPONENTS} && rustup default ${TOOLCHAIN}
+      env:
+        TOOLCHAIN: nightly
+        COMPONENTS: rust-src
     - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
       with:
         tool: cargo-hack
@@ -134,9 +137,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-    - uses: dtolnay/rust-toolchain@stable
-      with:
-        components: clippy
+    - run: rustup install ${TOOLCHAIN} -c ${COMPONENTS} && rustup default ${TOOLCHAIN}
+      env:
+        TOOLCHAIN: stable
+        COMPONENTS: clippy
     - name: Run Clippy
       run: cargo clippy --all-targets --all-features -- -D warnings
   CheckExternalTypes:
@@ -156,9 +160,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Rust ${{ matrix.rust }}
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ matrix.rust }}
+        run: rustup install ${TOOLCHAIN} && rustup default ${TOOLCHAIN}
+        shell: bash
+        env:
+          TOOLCHAIN: ${{ matrix.rust }}
       - name: Install cargo-check-external-types
         uses: taiki-e/cache-cargo-install-action@c1c0be4dfa152beb021a9b8af00d6e4aac4a4e16 # v1.4.0
         with:
