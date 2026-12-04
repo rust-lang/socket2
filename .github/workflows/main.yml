@@ -42,7 +42,9 @@ jobs:
     - uses: dtolnay/rust-toolchain@master
       with:
         toolchain: ${{ matrix.rust }}
-    - uses: taiki-e/install-action@cargo-hack
+    - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      with:
+        tool: cargo-hack
     - name: Pin windows-sys for MSRV compatibility
       if: matrix.os == 'windows-latest' && matrix.rust == '1.70.0'
       run: cargo update -p windows-sys --precise 0.60.2
@@ -120,7 +122,9 @@ jobs:
     - uses: dtolnay/rust-toolchain@nightly
       with:
         components: rust-src
-    - uses: taiki-e/install-action@cargo-hack
+    - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      with:
+        tool: cargo-hack
     - name: Check build
       run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${{ matrix.target }}
     - name: Check docs
