@@ -937,16 +937,17 @@ impl SockAddr {
     /// Should not be called on unnamed addresses.
     fn path_len(&self, storage: &libc::sockaddr_un) -> usize {
         debug_assert!(!self.is_unnamed());
-        let len = self.len() as usize - offset_of_path(storage);
+        // `len` can be larger than `sockaddr_un` (e.g. a whole `sockaddr_storage`).
+        let len = (self.len() as usize - offset_of_path(storage)).min(storage.sun_path.len());
         if storage.sun_path[0] == 0 {
             // Abstract name: skip the initial null byte.
             len - 1
-        } else if storage.sun_path[len - 1] == 0 {
-            // Pathname whose length includes the terminating null byte (e.g. Linux).
-            len - 1
         } else {
-            // Pathname whose length does not include it (e.g. FreeBSD, NetBSD, QNX).
-            len
+            // Pathname: up to the first null byte, if any (as unix(7) and std do).
+            storage.sun_path[..len]
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(len)
         }
     }
 
