@@ -156,7 +156,7 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
       - name: Install cargo-check-external-types
-        uses: taiki-e/cache-cargo-install-action@v1
+        uses: taiki-e/cache-cargo-install-action@c1c0be4dfa152beb021a9b8af00d6e4aac4a4e16 # v1.4.0
         with:
           tool: cargo-check-external-types@0.1.13
           locked: true
