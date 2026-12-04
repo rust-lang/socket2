@@ -123,6 +123,8 @@ jobs:
           - aarch64-unknown-nto-qnx710
           - aarch64-unknown-nto-qnx710_iosock
           - aarch64-unknown-qnx
+    env:
+      MATRIX_TARGET: ${{ matrix.target }}
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       with:
@@ -135,9 +137,9 @@ jobs:
       with:
         tool: cargo-hack
     - name: Check build
-      run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${{ matrix.target }}
+      run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${MATRIX_TARGET}
     - name: Check docs
-      run: RUSTDOCFLAGS="-D warnings --cfg docsrs" cargo doc -Z build-std=std,panic_abort --no-deps --all-features --target ${{ matrix.target }}
+      run: RUSTDOCFLAGS="-D warnings --cfg docsrs" cargo doc -Z build-std=std,panic_abort --no-deps --all-features --target ${MATRIX_TARGET}
   Clippy:
     name: Clippy
     runs-on: ubuntu-latest
