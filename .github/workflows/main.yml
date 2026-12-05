@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [ master, "v0.4.x" ]
 env:
+  # Override the resolver setting in `.cargo/config.toml`.
+  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: allow
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: full
 jobs:
@@ -39,13 +41,15 @@ jobs:
             rust: stable
     steps:
     - uses: actions/checkout@v4
+    - name: Generate lockfile
+      env:
+        # Prefer compatible dependencies for MSRV.
+        CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: ${{ startsWith(matrix.build, 'msrv-') && 'fallback' || env.CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS }}
+      run: cargo generate-lockfile
     - uses: dtolnay/rust-toolchain@master
       with:
         toolchain: ${{ matrix.rust }}
     - uses: taiki-e/install-action@cargo-hack
-    - name: Pin windows-sys for MSRV compatibility
-      if: matrix.os == 'windows-latest' && matrix.rust == '1.70.0'
-      run: cargo update -p windows-sys --precise 0.60.2
     - name: Run tests
       run: cargo hack test --feature-powerset && cargo hack test --feature-powerset --release
   Rustfmt:
@@ -91,7 +95,8 @@ jobs:
           - sparcv9-sun-solaris
           - x86_64-apple-darwin
           - x86_64-apple-ios
-          - x86_64-pc-cygwin
+          # TODO: reenable <https://github.com/rust-lang/socket2/issues/702>.
+          # - x86_64-pc-cygwin
           - x86_64-pc-solaris
           # Fails with:
           # `rror calling dlltool 'x86_64-w64-mingw32-dlltool': No such file or
@@ -151,6 +156,11 @@ jobs:
           - nightly-2024-06-30
     steps:
       - uses: actions/checkout@v4
+      - name: Generate lockfile
+        env:
+          # Prefer compatible dependencies.
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+        run: cargo generate-lockfile
       - name: Install Rust ${{ matrix.rust }}
         uses: dtolnay/rust-toolchain@stable
         with:
