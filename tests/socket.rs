@@ -212,6 +212,34 @@ fn socket_address_unix_abstract_namespace() {
 }
 
 #[test]
+#[cfg(all(unix, not(target_os = "wasi")))]
+fn socket_address_unix_len_exceeds_sun_path() {
+    // A length covering a whole `sockaddr_storage` is larger than `sockaddr_un`.
+    let len = mem::size_of::<libc::sockaddr_storage>() as socket2::socklen_t;
+
+    let mut storage = socket2::SockAddrStorage::zeroed();
+    let un = unsafe { storage.view_as::<libc::sockaddr_un>() };
+    un.sun_family = libc::AF_UNIX as libc::sa_family_t;
+    un.sun_path[0] = b'a' as _;
+    let addr = unsafe { SockAddr::new(storage, len) };
+    assert_eq!(addr.as_pathname(), Some(Path::new("a")));
+    assert!(addr.as_unix().is_some());
+
+    #[cfg(any(target_os = "linux", target_os = "android", target_os = "cygwin"))]
+    {
+        let mut storage = socket2::SockAddrStorage::zeroed();
+        let un = unsafe { storage.view_as::<libc::sockaddr_un>() };
+        un.sun_family = libc::AF_UNIX as libc::sa_family_t;
+        un.sun_path[1] = b'a' as _;
+        let sun_path_len = un.sun_path.len();
+        let addr = unsafe { SockAddr::new(storage, len) };
+        let name = addr.as_abstract_namespace().unwrap();
+        assert_eq!(name.len(), sun_path_len - 1);
+        assert_eq!(name[0], b'a');
+    }
+}
+
+#[test]
 #[cfg(all(feature = "all", any(target_os = "android", target_os = "linux")))]
 fn socket_address_vsock() {
     let addr = SockAddr::vsock(1, 9999);
