@@ -69,7 +69,7 @@ jobs:
         COMPONENTS: rustfmt
     - name: Check formatting
       run: cargo fmt --all -- --check
-  Check:
+  CheckTier1:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -85,8 +85,41 @@ jobs:
           - aarch64-unknown-freebsd
           - aarch64-unknown-linux-gnu
           - aarch64-unknown-linux-musl
-          - aarch64-unknown-linux-ohos
           - aarch64-unknown-netbsd
+          - x86_64-pc-windows-msvc
+          - x86_64-unknown-freebsd
+          - x86_64-unknown-linux-gnu
+          - x86_64-unknown-linux-musl
+          - x86_64-unknown-netbsd
+          - x86_64-unknown-openbsd
+    env:
+      MATRIX_TARGET: ${{ matrix.target }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - run: rustup install ${TOOLCHAIN} -c ${COMPONENTS} && rustup default ${TOOLCHAIN}
+      env:
+        TOOLCHAIN: nightly
+        COMPONENTS: rust-src
+    - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      with:
+        tool: cargo-hack
+    - name: Check build
+      run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${MATRIX_TARGET}
+    - name: Check docs
+      run: RUSTDOCFLAGS="-D warnings --cfg docsrs" cargo doc -Z build-std=std,panic_abort --no-deps --all-features --target ${MATRIX_TARGET}
+  CheckTier2:
+    # The platforms without host tools, best effort: a target here may
+    # regress without blocking the merge (#704).
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-unknown-linux-ohos
           - aarch64-unknown-openbsd
           - aarch64-unknown-redox
           - arm-linux-androideabi
@@ -109,16 +142,10 @@ jobs:
           # directory (os error 2)`, build log:
           # <https://github.com/rust-lang/socket2/actions/runs/9577808331/job/26406752150>.
           #- x86_64-pc-windows-gnu
-          - x86_64-pc-windows-msvc
           - x86_64-unknown-dragonfly
-          - x86_64-unknown-freebsd
           - x86_64-unknown-fuchsia
           - x86_64-unknown-illumos
-          - x86_64-unknown-linux-gnu
-          - x86_64-unknown-linux-musl
           - x86_64-unknown-linux-ohos
-          - x86_64-unknown-netbsd
-          - x86_64-unknown-openbsd
           - x86_64-unknown-redox
           - wasm32-unknown-emscripten
           - wasm32-wasip2
