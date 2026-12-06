@@ -735,7 +735,11 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
 
     /// Gets the length of the control buffer.
     ///
-    /// Can be used to determine how much, if any, of the control buffer was filled by `recvmsg`.
+    /// Can be used to determine how much, if any, of the control buffer was used by `recvmsg`.
+    /// On some Unix platforms this includes alignment padding between control messages, and
+    /// that padding may remain uninitialized. Iterate the control messages using their header
+    /// lengths and treat only the payload described by each `cmsg_len` as initialized. Do not
+    /// assume that every byte up to this length was written by the kernel.
     ///
     /// Corresponds to `msg_controllen` on Unix and `Control.len` on Windows.
     pub fn control_len(&self) -> usize {
