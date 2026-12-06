@@ -9,7 +9,7 @@
 use std::cmp::min;
 #[cfg(not(target_os = "wasi"))]
 use std::ffi::OsStr;
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 use std::io::IoSlice;
 use std::marker::PhantomData;
 use std::mem::{self, size_of, MaybeUninit};
@@ -70,7 +70,7 @@ use libc::{in6_addr, in_addr};
 #[cfg(not(target_os = "wasi"))]
 use crate::SockAddrStorage;
 use crate::{Domain, Protocol, SockAddr, TcpKeepalive, Type};
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 use crate::{MsgHdr, MsgHdrMut, RecvFlags};
 
 pub(crate) use std::ffi::c_int;
@@ -92,12 +92,7 @@ pub(crate) use libc::AF_IUCV;
 pub(crate) use libc::SOCK_DCCP;
 #[cfg(all(
     feature = "all",
-    not(any(
-        target_os = "redox",
-        target_os = "espidf",
-        target_os = "wasi",
-        target_os = "horizon"
-    ))
+    not(any(target_os = "espidf", target_os = "wasi", target_os = "horizon"))
 ))]
 pub(crate) use libc::SOCK_RAW;
 #[cfg(all(
@@ -133,14 +128,9 @@ pub(crate) use libc::{
     sa_family_t, sockaddr, sockaddr_in, sockaddr_in6, sockaddr_storage, socklen_t,
 };
 // Used in `RecvFlags`.
-#[cfg(not(any(
-    target_os = "redox",
-    target_os = "espidf",
-    target_os = "wasi",
-    target_os = "horizon"
-)))]
+#[cfg(not(any(target_os = "espidf", target_os = "wasi", target_os = "horizon")))]
 pub(crate) use libc::MSG_TRUNC;
-#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+#[cfg(not(target_os = "wasi"))]
 pub(crate) use libc::SO_OOBINLINE;
 // Used in `Socket`.
 #[cfg(not(any(target_os = "nuttx")))]
@@ -156,11 +146,11 @@ pub(crate) use libc::IPV6_HDRINCL;
         target_os = "illumos",
         target_os = "netbsd",
         target_os = "openbsd",
-        target_os = "redox",
         target_os = "solaris",
         target_os = "haiku",
         target_os = "espidf",
         target_os = "vita",
+        target_os = "redox",
         target_os = "wasi",
         target_os = "cygwin",
         target_os = "horizon"
@@ -202,7 +192,6 @@ pub(crate) use libc::IP_HDRINCL;
     target_os = "illumos",
     target_os = "netbsd",
     target_os = "openbsd",
-    target_os = "redox",
     target_os = "solaris",
     target_os = "haiku",
     target_os = "hurd",
@@ -217,7 +206,6 @@ pub(crate) use libc::IP_HDRINCL;
 pub(crate) use libc::IP_RECVTOS;
 #[cfg(not(any(
     target_os = "fuchsia",
-    target_os = "redox",
     target_os = "solaris",
     target_os = "haiku",
     target_os = "wasi",
@@ -239,11 +227,16 @@ pub(crate) use libc::SO_LINGER;
     target_os = "watchos",
 ))]
 pub(crate) use libc::SO_LINGER_SEC as SO_LINGER;
-#[cfg(any(target_os = "linux", target_os = "cygwin"))]
+#[cfg(any(target_os = "linux", target_os = "redox", target_os = "cygwin"))]
 pub(crate) use libc::SO_PASSCRED;
 #[cfg(all(
     feature = "all",
-    any(target_os = "linux", target_os = "android", target_os = "fuchsia")
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "fuchsia",
+        target_os = "redox"
+    )
 ))]
 pub(crate) use libc::SO_PRIORITY;
 pub(crate) use libc::{
@@ -330,6 +323,7 @@ pub(crate) use libc::{IPV6_MULTICAST_HOPS, IPV6_MULTICAST_IF, IP_MULTICAST_IF, M
         target_os = "watchos",
         target_os = "cygwin",
         target_os = "nuttx",
+        target_os = "redox",
         all(target_os = "wasi", not(target_env = "p1")),
     )
 ))]
@@ -415,6 +409,7 @@ const TCP_CA_NAME_MAX: usize = 16;
         )
     ),
     target_os = "android",
+    target_os = "redox",
 ))]
 type IovLen = usize;
 
@@ -556,15 +551,9 @@ impl_debug!(
     libc::SOCK_DGRAM,
     #[cfg(all(feature = "all", target_os = "linux"))]
     libc::SOCK_DCCP,
-    #[cfg(not(any(
-        target_os = "redox",
-        target_os = "espidf",
-        target_os = "wasi",
-        target_os = "horizon"
-    )))]
+    #[cfg(not(any(target_os = "espidf", target_os = "wasi", target_os = "horizon")))]
     libc::SOCK_RAW,
     #[cfg(not(any(
-        target_os = "redox",
         target_os = "haiku",
         target_os = "espidf",
         target_os = "wasi",
@@ -626,7 +615,7 @@ impl_debug!(
 );
 
 /// Unix-only API.
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 impl RecvFlags {
     /// Check if the message terminates a record.
     ///
@@ -679,7 +668,7 @@ impl RecvFlags {
     }
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 impl std::fmt::Debug for RecvFlags {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut s = f.debug_struct("RecvFlags");
@@ -829,39 +818,39 @@ pub(crate) fn iucv_sockaddr(userid: &str, name: &str) -> io::Result<SockAddr> {
 }
 
 // Used in `MsgHdr`.
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) use libc::msghdr;
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn set_msghdr_name(msg: &mut msghdr, name: *mut SockAddrStorage, name_len: socklen_t) {
     msg.msg_name = name as *mut _;
     msg.msg_namelen = name_len;
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 #[allow(clippy::unnecessary_cast)] // IovLen type can be `usize`.
 pub(crate) fn set_msghdr_iov(msg: &mut msghdr, ptr: *mut libc::iovec, len: usize) {
     msg.msg_iov = ptr;
     msg.msg_iovlen = min(len, IovLen::MAX as usize) as IovLen;
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn set_msghdr_control(msg: &mut msghdr, ptr: *mut libc::c_void, len: usize) {
     msg.msg_control = ptr;
     msg.msg_controllen = len as _;
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn set_msghdr_flags(msg: &mut msghdr, flags: c_int) {
     msg.msg_flags = flags;
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn msghdr_flags(msg: &msghdr) -> RecvFlags {
     RecvFlags(msg.msg_flags)
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn msghdr_control_len(msg: &msghdr) -> usize {
     msg.msg_controllen as _
 }
@@ -1198,7 +1187,7 @@ pub(crate) fn peek_sender(fd: RawSocket) -> io::Result<SockAddr> {
     Ok(sender)
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn recv_vectored(
     fd: RawSocket,
     bufs: &mut [crate::MaybeUninitSlice<'_>],
@@ -1209,7 +1198,7 @@ pub(crate) fn recv_vectored(
     Ok((n, msg.flags()))
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn recv_from_vectored(
     fd: RawSocket,
     bufs: &mut [crate::MaybeUninitSlice<'_>],
@@ -1231,7 +1220,7 @@ pub(crate) fn recv_from_vectored(
     Ok((n, msg.flags(), addr))
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn recvmsg(
     fd: RawSocket,
     msg: &mut MsgHdrMut<'_, '_, '_>,
@@ -1250,7 +1239,7 @@ pub(crate) fn send(fd: RawSocket, buf: &[u8], flags: c_int) -> io::Result<usize>
     .map(|n| n as usize)
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn send_vectored(
     fd: RawSocket,
     bufs: &[IoSlice<'_>],
@@ -1277,7 +1266,7 @@ pub(crate) fn send_to(
     .map(|n| n as usize)
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn send_to_vectored(
     fd: RawSocket,
     bufs: &[IoSlice<'_>],
@@ -1288,7 +1277,7 @@ pub(crate) fn send_to_vectored(
     sendmsg(fd, &msg, flags)
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 pub(crate) fn sendmsg(fd: RawSocket, msg: &MsgHdr<'_, '_, '_>, flags: c_int) -> io::Result<usize> {
     syscall!(sendmsg(fd, &msg.inner, flags)).map(|n| n as usize)
 }
@@ -1378,6 +1367,7 @@ pub(crate) fn set_tcp_keepalive(fd: RawSocket, keepalive: &TcpKeepalive) -> io::
         target_os = "watchos",
         target_os = "cygwin",
         target_os = "nuttx",
+        target_os = "redox",
         all(target_os = "wasi", not(target_env = "p1")),
     ))]
     {
@@ -1729,7 +1719,7 @@ impl crate::Socket {
     /// For more information about this option, see [`set_tcp_mss`].
     ///
     /// [`set_tcp_mss`]: crate::Socket::set_tcp_mss
-    #[cfg(all(feature = "all", not(any(target_os = "redox", target_os = "wasi"))))]
+    #[cfg(all(feature = "all", not(target_os = "wasi")))]
     pub fn tcp_mss(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), libc::IPPROTO_TCP, libc::TCP_MAXSEG)
@@ -1741,7 +1731,7 @@ impl crate::Socket {
     ///
     /// The `TCP_MAXSEG` option denotes the TCP Maximum Segment Size and is only
     /// available on TCP sockets.
-    #[cfg(all(feature = "all", not(any(target_os = "redox", target_os = "wasi"))))]
+    #[cfg(all(feature = "all", not(target_os = "wasi")))]
     pub fn set_tcp_mss(&self, mss: u32) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1763,6 +1753,7 @@ impl crate::Socket {
             target_os = "freebsd",
             target_os = "fuchsia",
             target_os = "linux",
+            target_os = "redox",
             target_os = "cygwin",
         )
     ))]
@@ -1783,6 +1774,7 @@ impl crate::Socket {
             // target_os = "freebsd",
             target_os = "fuchsia",
             target_os = "linux",
+            target_os = "redox",
         )
     ))]
     pub fn domain(&self) -> io::Result<Domain> {
@@ -1798,6 +1790,7 @@ impl crate::Socket {
             target_os = "freebsd",
             target_os = "fuchsia",
             target_os = "linux",
+            target_os = "redox",
         )
     ))]
     pub fn protocol(&self) -> io::Result<Option<Protocol>> {
