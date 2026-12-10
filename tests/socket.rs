@@ -1653,7 +1653,6 @@ test!(IPv6 multicast_all_v6, set_multicast_all_v6(false));
     target_os = "haiku",
     target_os = "illumos",
     target_os = "netbsd",
-    target_os = "openbsd",
     target_os = "redox",
     target_os = "solaris",
     target_os = "vita",
