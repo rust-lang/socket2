@@ -230,6 +230,7 @@ impl SockAddr {
     #[cfg(all(
         feature = "all",
         any(target_arch = "x86_64", target_arch = "s390x"),
+        not(windows),
         target_env = "gnu"
     ))]
     pub fn iucv(userid: &str, name: &str) -> io::Result<SockAddr> {
@@ -300,6 +301,7 @@ impl SockAddr {
     #[cfg(all(
         feature = "all",
         any(target_arch = "x86_64", target_arch = "s390x"),
+        not(windows),
         target_env = "gnu"
     ))]
     pub const fn is_iucv(&self) -> bool {
