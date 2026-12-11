@@ -674,6 +674,68 @@ fn unix_accept() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn unix_accept_108_byte_path() {
+    use socket2::SockAddrStorage;
+
+    let mut dir = env::temp_dir();
+    dir.push("socket2.unix_accept_108_byte_path");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    let listener_path = dir.join("listener");
+    let listener = Socket::new(Domain::UNIX, Type::STREAM, None).unwrap();
+    listener
+        .bind(&SockAddr::unix(&listener_path).unwrap())
+        .unwrap();
+    listener.listen(1).unwrap();
+
+    let mut storage = SockAddrStorage::zeroed();
+    let sun_path_len = unsafe { storage.view_as::<libc::sockaddr_un>() }
+        .sun_path
+        .len();
+    let prefix = dir.join("c").to_str().unwrap().to_owned();
+    let client_path = format!("{prefix}{}", "a".repeat(sun_path_len - prefix.len()));
+    assert_eq!(client_path.len(), sun_path_len);
+
+    let client_addr = unsafe {
+        let addr = storage.view_as::<libc::sockaddr_un>();
+        addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
+        std::ptr::copy_nonoverlapping(
+            client_path.as_ptr(),
+            addr.sun_path.as_mut_ptr().cast(),
+            sun_path_len,
+        );
+        SockAddr::new(
+            storage,
+            mem::size_of::<libc::sockaddr_un>() as socket2::socklen_t,
+        )
+    };
+
+    let client = Socket::new(Domain::UNIX, Type::STREAM, None).unwrap();
+    client.bind(&client_addr).unwrap();
+    client
+        .connect(&SockAddr::unix(&listener_path).unwrap())
+        .unwrap();
+
+    let (accepted, accept_addr) = listener.accept().unwrap();
+    let local_addr = client.local_addr().unwrap();
+    let peer_addr = accepted.peer_addr().unwrap();
+    let _ = fs::remove_dir_all(&dir);
+
+    for addr in [accept_addr, local_addr, peer_addr] {
+        assert_eq!(addr.len() as usize, mem::size_of::<libc::sockaddr_un>() + 1);
+        assert!(addr.is_unix());
+        assert!(!addr.is_unnamed());
+        assert_eq!(addr.as_pathname(), Some(Path::new(&client_path)));
+        assert_eq!(addr.as_abstract_namespace(), None);
+        if let Some(unix_addr) = addr.as_unix() {
+            assert_eq!(unix_addr.as_pathname(), Some(Path::new(&client_path)));
+        }
+    }
+}
+
+#[test]
 #[cfg(all(feature = "all", any(target_os = "android", target_os = "linux")))]
 #[ignore = "using VSOCK family requires optional kernel support (works when enabled)"]
 fn vsock() {

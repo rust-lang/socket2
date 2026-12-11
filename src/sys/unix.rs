@@ -937,7 +937,10 @@ impl SockAddr {
     /// Should not be called on unnamed addresses.
     fn path_len(&self, storage: &libc::sockaddr_un) -> usize {
         debug_assert!(!self.is_unnamed());
-        let len = self.len() as usize - offset_of_path(storage);
+        let len = usize::min(
+            self.len() as usize - offset_of_path(storage),
+            storage.sun_path.len(),
+        );
         if storage.sun_path[0] == 0 {
             // Abstract name: skip the initial null byte.
             len - 1
@@ -945,7 +948,8 @@ impl SockAddr {
             // Pathname whose length includes the terminating null byte (e.g. Linux).
             len - 1
         } else {
-            // Pathname whose length does not include it (e.g. FreeBSD, NetBSD, QNX).
+            // Pathname whose length does not include it (e.g. FreeBSD, NetBSD, QNX, or a
+            // 108-byte pathname on Linux).
             len
         }
     }
@@ -974,9 +978,7 @@ impl SockAddr {
     /// address, otherwise returns `None`.
     pub fn as_unix(&self) -> Option<std::os::unix::net::SocketAddr> {
         let path = self.as_pathname()?;
-        // SAFETY: we can represent this as a valid pathname, then so can the
-        // standard library.
-        Some(std::os::unix::net::SocketAddr::from_pathname(path).unwrap())
+        std::os::unix::net::SocketAddr::from_pathname(path).ok()
     }
 
     /// Returns this address as a `Path` reference if it is an `AF_UNIX`
