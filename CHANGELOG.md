@@ -1,3 +1,8 @@
+# 0.6.7
+
+* Fixed an issue building Windows target using GNU
+  (https://github.com/rust-lang/socket2/pull/712).
+
 # 0.6.6
 
 * Support QNX 8 and QNX7 with io-socket targets
