@@ -104,11 +104,7 @@ jobs:
           - x86_64-apple-ios
           - x86_64-pc-cygwin
           - x86_64-pc-solaris
-          # Fails with:
-          # `rror calling dlltool 'x86_64-w64-mingw32-dlltool': No such file or
-          # directory (os error 2)`, build log:
-          # <https://github.com/rust-lang/socket2/actions/runs/9577808331/job/26406752150>.
-          #- x86_64-pc-windows-gnu
+          - x86_64-pc-windows-gnu
           - x86_64-pc-windows-msvc
           - x86_64-unknown-dragonfly
           - x86_64-unknown-freebsd
@@ -139,6 +135,9 @@ jobs:
     - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
       with:
         tool: cargo-hack
+    - name: Install msys2 dlltool
+      run: sudo apt-get update && sudo apt-get install gcc-mingw-w64-x86-64
+      if: ${{ contains(matrix.target, 'windows-gnu') }}
     - name: Check build
       run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${MATRIX_TARGET}
     - name: Check docs
