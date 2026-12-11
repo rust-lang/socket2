@@ -1,3 +1,26 @@
+# 0.6.6
+
+* Support QNX 8 and QNX7 with io-socket targets
+  (https://github.com/rust-lang/socket2/pull/677,
+  https://github.com/rust-lang/socket2/pull/671,
+  https://github.com/rust-lang/socket2/pull/670,
+  https://github.com/rust-lang/socket2/pull/691).
+* Added `Socket::(set_)exclusive_address`
+  (https://github.com/rust-lang/socket2/pull/678).
+* Added `Socket::(set_)min_ttl_v4`
+  (https://github.com/rust-lang/socket2/pull/672).
+* Added `Socket::(set_)min_hopcount_v6`
+  (https://github.com/rust-lang/socket2/pull/672).
+* Added `SockAddr::as_mut_ptr`
+  (https://github.com/rust-lang/socket2/pull/674).
+* Added support for IUCV sockets with `Domain::IUCV`, `SockAddr::iucv` and
+  `SockAddr::is_iucv`
+  (https://github.com/rust-lang/socket2/pull/668).
+* Fixed UB found in `MsgHdr` and `MsgHdrMut` with Miri's tree-borrows
+  (https://github.com/rust-lang/socket2/pull/674).
+* Fixed an issue with the length of addresses in `UnixListener::accept`
+  (https://github.com/rust-lang/socket2/pull/709).
+
 # 0.6.5
 
 * Add support for Emscripten (wasm32)
