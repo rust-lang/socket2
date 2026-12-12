@@ -65,7 +65,7 @@ feature flag.
 
 # Minimum Supported Rust Version (MSRV)
 
-Socket2 uses 1.70.0 as MSRV.
+Socket2 uses 1.70.0 as MSRV (1.71.0 on Windows).
 
 # License
 

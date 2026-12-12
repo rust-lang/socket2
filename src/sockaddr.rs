@@ -6,7 +6,7 @@ use std::path::Path;
 use std::{fmt, io, ptr};
 
 #[cfg(windows)]
-use windows_sys::Win32::Networking::WinSock::SOCKADDR_IN6_0;
+use crate::sys::SOCKADDR_IN6_LH_0;
 
 #[cfg(not(target_os = "wasi"))]
 use crate::sys::AF_UNIX;
@@ -21,13 +21,13 @@ pub type socklen_t = crate::sys::socklen_t;
 #[allow(non_camel_case_types)]
 pub type sa_family_t = crate::sys::sa_family_t;
 
-/// Rust version of the [`sockaddr_storage`] type.
+/// Rust version of the `sockaddr_storage` type.
 ///
 /// This type is intended to be used with with direct calls to the `getsockname` syscall. See the
 /// documentation of [`SockAddr::new`] for examples.
 ///
-/// This crate defines its own `sockaddr_storage` type to avoid semver concerns with upgrading
-/// `windows-sys`.
+/// This crate defines its own `sockaddr_storage` type to avoid exposing platform-specific
+/// bindings in its public API.
 #[repr(transparent)]
 pub struct SockAddrStorage {
     storage: sockaddr_storage,
@@ -429,7 +429,7 @@ impl From<SocketAddrV6> for SockAddr {
             }
             #[cfg(windows)]
             {
-                storage.Anonymous = SOCKADDR_IN6_0 {
+                storage.Anonymous = SOCKADDR_IN6_LH_0 {
                     sin6_scope_id: addr.scope_id(),
                 };
             }

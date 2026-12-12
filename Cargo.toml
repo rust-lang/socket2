@@ -52,15 +52,8 @@ features = ["all"]
 [target.'cfg(any(unix, target_os = "wasi"))'.dependencies]
 libc = "0.2.190"
 
-[target.'cfg(windows)'.dependencies.windows-sys]
-version = ">=0.60, <0.62"
-features = [
-  "Win32_Foundation",
-  "Win32_Networking_WinSock",
-  "Win32_System_IO",
-  "Win32_System_Threading",
-  "Win32_System_WindowsProgramming",
-]
+[target.'cfg(windows)'.dependencies]
+windows-link = "0.2"
 
 [features]
 # Enable all API, even ones not available on all OSs.
@@ -73,6 +66,4 @@ allowed_external_types = [
   "libc::*::socklen_t", # libc::socklen_t isn't always detected.
   "libc::sa_family_t",
   "libc::*::sa_family_t", # libc::sa_family_t is always detected.
-  "windows_sys::Win32::Networking::WinSock::socklen_t",
-  "windows_sys::Win32::Networking::WinSock::ADDRESS_FAMILY",
 ]
