@@ -53,7 +53,14 @@ use std::time::Duration;
 use std::{env, fs};
 
 #[cfg(windows)]
-use windows_sys::Win32::Foundation::{GetHandleInformation, HANDLE_FLAG_INHERIT};
+#[allow(
+    clippy::all,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals
+)]
+#[cfg_attr(not(feature = "all"), allow(dead_code))]
+mod windows;
 
 #[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "wasi")))]
 use socket2::MaybeUninitSlice;
@@ -418,12 +425,12 @@ where
     S: AsRawSocket,
 {
     let mut flags = 0;
-    if unsafe { GetHandleInformation(socket.as_raw_socket() as _, &mut flags) } == 0 {
+    if unsafe { windows::GetHandleInformation(socket.as_raw_socket() as _, &mut flags) } == 0 {
         let err = io::Error::last_os_error();
         panic!("unexpected error: {err}");
     }
     assert_eq!(
-        flags & HANDLE_FLAG_INHERIT != 0,
+        flags & windows::HANDLE_FLAG_INHERIT as u32 != 0,
         !want,
         "FLAG_INHERIT option"
     );
@@ -445,18 +452,22 @@ where
     S: AsRawSocket,
 {
     use std::ptr;
-    use windows_sys::core::GUID;
-    use windows_sys::Win32::Networking::WinSock;
 
-    let mut table = MaybeUninit::<WinSock::RIO_EXTENSION_FUNCTION_TABLE>::uninit();
-    let guid = WinSock::WSAID_MULTIPLE_RIO;
+    let mut table = MaybeUninit::<windows::RIO_EXTENSION_FUNCTION_TABLE>::uninit();
+    // WSAID_MULTIPLE_RIO from mswsock.h is not included in the Windows metadata.
+    let guid = windows::GUID {
+        data1: 0x8509e081,
+        data2: 0x96dd,
+        data3: 0x4005,
+        data4: [0xb1, 0x65, 0x9e, 0x2e, 0xe8, 0xc7, 0x9e, 0x3f],
+    };
     let mut bytes = 0;
 
     let r = unsafe {
-        WinSock::WSAIoctl(
+        windows::WSAIoctl(
             socket.as_raw_socket() as _,
-            WinSock::SIO_GET_MULTIPLE_EXTENSION_FUNCTION_POINTER,
-            (&guid as *const GUID) as *const _,
+            windows::SIO_GET_MULTIPLE_EXTENSION_FUNCTION_POINTER,
+            (&guid as windows::LPCGUID).cast_mut().cast(),
             mem::size_of_val(&guid) as u32,
             table.as_mut_ptr() as *mut _,
             mem::size_of_val(&table) as u32,
@@ -598,10 +609,7 @@ fn unix_sockets_supported() -> bool {
         // Only some versions of Windows support Unix sockets.
         match Socket::new(Domain::UNIX, Type::STREAM, None) {
             Ok(_) => {}
-            Err(err)
-                if err.raw_os_error()
-                    == Some(windows_sys::Win32::Networking::WinSock::WSAEAFNOSUPPORT as i32) =>
-            {
+            Err(err) if err.raw_os_error() == Some(windows::WSAEAFNOSUPPORT) => {
                 return false;
             }
             Err(err) => panic!("socket error: {err}"),
@@ -1837,7 +1845,7 @@ fn original_dst_v4() {
     #[cfg(not(target_os = "windows"))]
     let expected = Some(libc::ENOENT);
     #[cfg(target_os = "windows")]
-    let expected = Some(windows_sys::Win32::Networking::WinSock::WSAEINVAL);
+    let expected = Some(windows::WSAEINVAL);
 
     match socket.original_dst_v4() {
         Ok(_) => panic!("original_dst_v4 on non-redirected socket should fail"),
@@ -1861,11 +1869,11 @@ fn original_dst_v6() {
     #[cfg(not(target_os = "windows"))]
     let expected = Some(libc::ENOENT);
     #[cfg(target_os = "windows")]
-    let expected = Some(windows_sys::Win32::Networking::WinSock::WSAEINVAL);
+    let expected = Some(windows::WSAEINVAL);
     #[cfg(not(target_os = "windows"))]
     let expected_v4 = Some(libc::EOPNOTSUPP);
     #[cfg(target_os = "windows")]
-    let expected_v4 = Some(windows_sys::Win32::Networking::WinSock::WSAEINVAL);
+    let expected_v4 = Some(windows::WSAEINVAL);
     match socket.original_dst_v6() {
         Ok(_) => panic!("original_dst_v6 on non-redirected socket should fail"),
         Err(err) => assert_eq!(err.raw_os_error(), expected),
@@ -1943,10 +1951,7 @@ fn tcp_set_ack_frequency() {
     let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP)).unwrap();
     match socket.set_tcp_ack_frequency(1) {
         Ok(_) => panic!("set_tcp_ack_frequency on udp socket should fail"),
-        Err(err) => assert_eq!(
-            err.raw_os_error(),
-            Some(windows_sys::Win32::Networking::WinSock::WSAEOPNOTSUPP)
-        ),
+        Err(err) => assert_eq!(err.raw_os_error(), Some(windows::WSAEOPNOTSUPP)),
     }
 }
 

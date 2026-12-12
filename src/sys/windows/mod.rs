@@ -20,24 +20,33 @@ use std::sync::Once;
 use std::time::{Duration, Instant};
 use std::{process, ptr, slice};
 
-use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
-use windows_sys::Win32::Networking::WinSock::{
-    self, tcp_keepalive, FIONBIO, IN6_ADDR, IN6_ADDR_0, INVALID_SOCKET, IN_ADDR, IN_ADDR_0,
-    POLLERR, POLLHUP, POLLRDNORM, POLLWRNORM, SD_BOTH, SD_RECEIVE, SD_SEND, SIO_KEEPALIVE_VALS,
-    SOCKET_ERROR, WSABUF, WSAEMSGSIZE, WSAESHUTDOWN, WSAPOLLFD, WSAPROTOCOL_INFOW,
-    WSA_FLAG_NO_HANDLE_INHERIT, WSA_FLAG_OVERLAPPED, WSA_FLAG_REGISTERED_IO,
+// Regenerate with `cargo test --manifest-path windows-bindings/Cargo.toml`.
+#[allow(
+    clippy::all,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals
+)]
+// Some bindings are only used with the `all` feature.
+#[cfg_attr(not(feature = "all"), allow(dead_code))]
+mod bindings;
+
+use bindings::{
+    tcp_keepalive, FIONBIO, HANDLE, HANDLE_FLAG_INHERIT, IN6_ADDR, IN6_ADDR_0, INFINITE, IN_ADDR,
+    IN_ADDR_0, POLLERR, POLLHUP, POLLRDNORM, POLLWRNORM, SD_BOTH, SD_RECEIVE, SD_SEND,
+    SIO_KEEPALIVE_VALS, SOCKET_ERROR, WSABUF, WSAEMSGSIZE, WSAESHUTDOWN, WSAPOLLFD,
+    WSAPROTOCOL_INFOW, WSA_FLAG_NO_HANDLE_INHERIT, WSA_FLAG_OVERLAPPED, WSA_FLAG_REGISTERED_IO,
 };
 
 #[cfg(feature = "all")]
-use windows_sys::Win32::Networking::WinSock::{
-    SIO_TCP_SET_ACK_FREQUENCY, TCP_ACK_FREQUENCY_PARAMETERS,
-};
+use bindings::{SIO_TCP_SET_ACK_FREQUENCY, TCP_ACK_FREQUENCY_PARAMETERS};
 
 #[cfg(feature = "all")]
-use windows_sys::Win32::Networking::WinSock::{
+use bindings::{
     IP6T_SO_ORIGINAL_DST, SOL_IP, SO_EXCLUSIVEADDRUSE, SO_ORIGINAL_DST, SO_PROTOCOL_INFOW,
 };
-use windows_sys::Win32::System::Threading::INFINITE;
+
+pub(crate) use bindings::{INVALID_SOCKET, SOCKADDR_IN6_LH_0};
 
 use crate::{MsgHdr, RecvFlags, SockAddr, SockAddrStorage, TcpKeepalive, Type};
 
@@ -51,37 +60,34 @@ pub(crate) type c_int = std::ffi::c_int;
 pub(crate) const MSG_TRUNC: c_int = 0x01;
 
 // Used in `Domain`.
-pub(crate) const AF_INET: c_int = windows_sys::Win32::Networking::WinSock::AF_INET as c_int;
-pub(crate) const AF_INET6: c_int = windows_sys::Win32::Networking::WinSock::AF_INET6 as c_int;
-pub(crate) const AF_UNIX: c_int = windows_sys::Win32::Networking::WinSock::AF_UNIX as c_int;
-pub(crate) const AF_UNSPEC: c_int = windows_sys::Win32::Networking::WinSock::AF_UNSPEC as c_int;
+pub(crate) const AF_INET: c_int = bindings::AF_INET as c_int;
+pub(crate) const AF_INET6: c_int = bindings::AF_INET6 as c_int;
+pub(crate) const AF_UNIX: c_int = bindings::AF_UNIX as c_int;
+pub(crate) const AF_UNSPEC: c_int = bindings::AF_UNSPEC as c_int;
 // Used in `Type`.
-pub(crate) const SOCK_STREAM: c_int = windows_sys::Win32::Networking::WinSock::SOCK_STREAM as c_int;
-pub(crate) const SOCK_DGRAM: c_int = windows_sys::Win32::Networking::WinSock::SOCK_DGRAM as c_int;
-pub(crate) const SOCK_RAW: c_int = windows_sys::Win32::Networking::WinSock::SOCK_RAW as c_int;
-const SOCK_RDM: c_int = windows_sys::Win32::Networking::WinSock::SOCK_RDM as c_int;
-pub(crate) const SOCK_SEQPACKET: c_int =
-    windows_sys::Win32::Networking::WinSock::SOCK_SEQPACKET as c_int;
+pub(crate) const SOCK_STREAM: c_int = bindings::SOCK_STREAM as c_int;
+pub(crate) const SOCK_DGRAM: c_int = bindings::SOCK_DGRAM as c_int;
+pub(crate) const SOCK_RAW: c_int = bindings::SOCK_RAW as c_int;
+const SOCK_RDM: c_int = bindings::SOCK_RDM as c_int;
+pub(crate) const SOCK_SEQPACKET: c_int = bindings::SOCK_SEQPACKET as c_int;
 // Used in `Protocol`.
-pub(crate) use windows_sys::Win32::Networking::WinSock::{
-    IPPROTO_ICMP, IPPROTO_ICMPV6, IPPROTO_TCP, IPPROTO_UDP,
-};
+pub(crate) use bindings::{IPPROTO_ICMP, IPPROTO_ICMPV6, IPPROTO_TCP, IPPROTO_UDP};
 
 #[cfg(feature = "all")]
-pub(crate) use windows_sys::Win32::Networking::WinSock::TCP_KEEPCNT;
+pub(crate) use bindings::TCP_KEEPCNT;
 // Used in `SockAddr`.
-pub(crate) use windows_sys::Win32::Networking::WinSock::{
+pub(crate) use bindings::{
     SOCKADDR as sockaddr, SOCKADDR_IN as sockaddr_in, SOCKADDR_IN6 as sockaddr_in6,
     SOCKADDR_STORAGE as sockaddr_storage,
 };
 #[allow(non_camel_case_types)]
-pub(crate) type sa_family_t = windows_sys::Win32::Networking::WinSock::ADDRESS_FAMILY;
+pub(crate) type sa_family_t = bindings::ADDRESS_FAMILY;
 #[allow(non_camel_case_types)]
-pub(crate) type socklen_t = windows_sys::Win32::Networking::WinSock::socklen_t;
+pub(crate) type socklen_t = bindings::socklen_t;
 // Used in `Socket`.
 #[cfg(feature = "all")]
-pub(crate) use windows_sys::Win32::Networking::WinSock::IP_HDRINCL;
-pub(crate) use windows_sys::Win32::Networking::WinSock::{
+pub(crate) use bindings::IP_HDRINCL;
+pub(crate) use bindings::{
     IPPROTO_IPV6, IPV6_ADD_MEMBERSHIP, IPV6_DROP_MEMBERSHIP, IPV6_MREQ as Ipv6Mreq,
     IPV6_MULTICAST_HOPS, IPV6_MULTICAST_IF, IPV6_MULTICAST_LOOP, IPV6_RECVTCLASS,
     IPV6_UNICAST_HOPS, IPV6_V6ONLY, IP_ADD_MEMBERSHIP, IP_ADD_SOURCE_MEMBERSHIP,
@@ -91,8 +97,8 @@ pub(crate) use windows_sys::Win32::Networking::WinSock::{
     SO_KEEPALIVE, SO_LINGER, SO_OOBINLINE, SO_RCVBUF, SO_RCVTIMEO, SO_REUSEADDR, SO_SNDBUF,
     SO_SNDTIMEO, SO_TYPE, TCP_NODELAY,
 };
-pub(crate) const IPPROTO_IP: c_int = windows_sys::Win32::Networking::WinSock::IPPROTO_IP as c_int;
-pub(crate) const SOL_SOCKET: c_int = windows_sys::Win32::Networking::WinSock::SOL_SOCKET as c_int;
+pub(crate) const IPPROTO_IP: c_int = bindings::IPPROTO_IP as c_int;
+pub(crate) const SOL_SOCKET: c_int = bindings::SOL_SOCKET as c_int;
 
 // This is so we can special case MaybeUninit::assume_init for Bool.
 // See Bool for why.
@@ -149,7 +155,7 @@ const MAX_BUF_LEN: usize = c_int::MAX as usize;
 macro_rules! syscall {
     ($fn: ident ( $($arg: expr),* $(,)* ), $err_test: path, $err_value: expr) => {{
         #[allow(unused_unsafe)]
-        let res = unsafe { windows_sys::Win32::Networking::WinSock::$fn($($arg, )*) };
+        let res = unsafe { bindings::$fn($($arg, )*) };
         if $err_test(&res, &$err_value) {
             Err(io::Error::last_os_error())
         } else {
@@ -202,10 +208,10 @@ impl_debug!(
 
 impl_debug!(
     crate::Protocol,
-    WinSock::IPPROTO_ICMP,
-    WinSock::IPPROTO_ICMPV6,
-    WinSock::IPPROTO_TCP,
-    WinSock::IPPROTO_UDP,
+    bindings::IPPROTO_ICMP,
+    bindings::IPPROTO_ICMPV6,
+    bindings::IPPROTO_TCP,
+    bindings::IPPROTO_UDP,
 );
 
 impl std::fmt::Debug for RecvFlags {
@@ -248,7 +254,7 @@ impl<'a> MaybeUninitSlice<'a> {
 }
 
 // Used in `MsgHdr`.
-pub(crate) use windows_sys::Win32::Networking::WinSock::WSAMSG as msghdr;
+pub(crate) use bindings::WSAMSG as msghdr;
 
 pub(crate) fn set_msghdr_name(msg: &mut msghdr, name: *mut SockAddrStorage, name_len: socklen_t) {
     msg.name = name as *mut _;
@@ -261,7 +267,7 @@ pub(crate) fn set_msghdr_iov(msg: &mut msghdr, ptr: *mut WSABUF, len: usize) {
 }
 
 pub(crate) fn set_msghdr_control(msg: &mut msghdr, ptr: *mut u8, len: usize) {
-    msg.Control.buf = ptr;
+    msg.Control.buf = ptr.cast();
     msg.Control.len = len as u32;
 }
 
@@ -289,7 +295,7 @@ fn init() {
 }
 
 pub(crate) type Socket = std::os::windows::io::OwnedSocket;
-pub(crate) type RawSocket = windows_sys::Win32::Networking::WinSock::SOCKET;
+pub(crate) type RawSocket = bindings::SOCKET;
 
 pub(crate) unsafe fn socket_from_raw(socket: RawSocket) -> Socket {
     Socket::from_raw_socket(socket as StdRawSocket)
@@ -327,7 +333,7 @@ pub(crate) fn socket(family: c_int, mut ty: c_int, protocol: c_int) -> io::Resul
             protocol,
             ptr::null_mut(),
             0,
-            WSA_FLAG_OVERLAPPED | flags,
+            (WSA_FLAG_OVERLAPPED | flags) as u32,
         ),
         PartialEq::eq,
         INVALID_SOCKET
@@ -478,7 +484,7 @@ pub(crate) fn try_clone(socket: RawSocket) -> io::Result<RawSocket> {
             info.iProtocol,
             &mut info,
             0,
-            WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT,
+            (WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT) as u32,
         ),
         PartialEq::eq,
         INVALID_SOCKET
@@ -487,7 +493,7 @@ pub(crate) fn try_clone(socket: RawSocket) -> io::Result<RawSocket> {
 
 pub(crate) fn set_nonblocking(socket: RawSocket, nonblocking: bool) -> io::Result<()> {
     let mut nonblocking = if nonblocking { 1 } else { 0 };
-    ioctlsocket(socket, FIONBIO, &mut nonblocking)
+    ioctlsocket(socket, FIONBIO as i32, &mut nonblocking)
 }
 
 pub(crate) fn shutdown(socket: RawSocket, how: Shutdown) -> io::Result<()> {
@@ -757,7 +763,8 @@ pub(crate) fn sendmsg(
     syscall!(
         WSASendMsg(
             socket,
-            &msg.inner,
+            // `WSASendMsg` only reads `lpMsg`, but the metadata declares it mutable.
+            ptr::addr_of!(msg.inner).cast_mut(),
             flags as u32,
             &mut nsent,
             ptr::null_mut(),
@@ -835,8 +842,8 @@ pub(crate) fn set_tcp_keepalive(socket: RawSocket, keepalive: &TcpKeepalive) -> 
         unsafe {
             setsockopt(
                 socket,
-                WinSock::IPPROTO_TCP,
-                WinSock::TCP_KEEPCNT,
+                bindings::IPPROTO_TCP,
+                bindings::TCP_KEEPCNT,
                 retries as c_int,
             )?
         }
@@ -984,13 +991,7 @@ pub(crate) fn original_dst_v4(socket: RawSocket) -> io::Result<SockAddr> {
     unsafe {
         SockAddr::try_init(|storage, len| {
             syscall!(
-                getsockopt(
-                    socket,
-                    SOL_IP as i32,
-                    SO_ORIGINAL_DST as i32,
-                    storage.cast(),
-                    len,
-                ),
+                getsockopt(socket, SOL_IP, SO_ORIGINAL_DST, storage.cast(), len),
                 PartialEq::eq,
                 SOCKET_ERROR
             )
@@ -1004,13 +1005,7 @@ pub(crate) fn original_dst_v6(socket: RawSocket) -> io::Result<SockAddr> {
     unsafe {
         SockAddr::try_init(|storage, len| {
             syscall!(
-                getsockopt(
-                    socket,
-                    SOL_IP as i32,
-                    IP6T_SO_ORIGINAL_DST as i32,
-                    storage.cast(),
-                    len,
-                ),
+                getsockopt(socket, SOL_IP, IP6T_SO_ORIGINAL_DST, storage.cast(), len),
                 PartialEq::eq,
                 SOCKET_ERROR
             )
@@ -1023,8 +1018,7 @@ pub(crate) fn original_dst_v6(socket: RawSocket) -> io::Result<SockAddr> {
 pub(crate) fn unix_sockaddr(path: &Path) -> io::Result<SockAddr> {
     let mut storage = SockAddrStorage::zeroed();
     let len = {
-        let storage =
-            unsafe { storage.view_as::<windows_sys::Win32::Networking::WinSock::SOCKADDR_UN>() };
+        let storage = unsafe { storage.view_as::<bindings::SOCKADDR_UN>() };
 
         // Windows expects a UTF-8 path here even though Windows paths are
         // usually UCS-2 encoded. If Rust exposed OsStr's Wtf8 encoded
@@ -1072,21 +1066,16 @@ impl crate::Socket {
     }
 
     pub(crate) fn _set_no_inherit(&self, no_inherit: bool) -> io::Result<()> {
-        // NOTE: can't use `syscall!` because it expects the function in the
-        // `windows_sys::Win32::Networking::WinSock::` path.
-        let res = unsafe {
+        syscall!(
             SetHandleInformation(
                 self.as_raw() as HANDLE,
-                HANDLE_FLAG_INHERIT,
-                !no_inherit as _,
-            )
-        };
-        if res == 0 {
-            // Zero means error.
-            Err(io::Error::last_os_error())
-        } else {
-            Ok(())
-        }
+                HANDLE_FLAG_INHERIT as u32,
+                !no_inherit as u32,
+            ),
+            PartialEq::eq,
+            0
+        )
+        .map(|_| ())
     }
 
     /// Get the value of the `SO_EXCLUSIVEADDRUSE` option on this socket.

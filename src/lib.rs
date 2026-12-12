@@ -85,7 +85,7 @@ macro_rules! impl_debug {
             $(#[$target: meta])*
             // The flag(s) to check.
             // Need to specific the libc crate because Windows doesn't use
-            // `libc` but `windows_sys`.
+            // `libc` but generated Windows bindings.
             $libc: ident :: $flag: ident
         ),+ $(,)*
     ) => {
@@ -180,7 +180,7 @@ mod sockref;
     any(unix, all(target_os = "wasi", not(target_env = "p1"))),
     path = "sys/unix.rs"
 )]
-#[cfg_attr(windows, path = "sys/windows.rs")]
+#[cfg_attr(windows, path = "sys/windows/mod.rs")]
 mod sys;
 
 #[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
