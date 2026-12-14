@@ -2284,16 +2284,11 @@ impl Socket {
 impl Socket {
     /// Get the value of the `TCP_KEEPIDLE` option on this socket.
     ///
-    /// This returns the value of `TCP_KEEPALIVE` on macOS and iOS and `TCP_KEEPIDLE` on all other
-    /// supported Unix operating systems.
+    /// This returns the value of `TCP_KEEPALIVE` on macOS and iOS and `TCP_KEEPIDLE` on Windows and
+    /// all other supported Unix operating systems.
     #[cfg(all(
         feature = "all",
-        not(any(
-            windows,
-            target_os = "haiku",
-            target_os = "openbsd",
-            target_os = "vita"
-        ))
+        not(any(target_os = "haiku", target_os = "openbsd", target_os = "vita"))
     ))]
     pub fn tcp_keepalive_time(&self) -> io::Result<Duration> {
         sys::tcp_keepalive_time(self.as_raw())
@@ -2321,6 +2316,7 @@ impl Socket {
             target_os = "tvos",
             target_os = "watchos",
             target_os = "cygwin",
+            target_os = "windows",
             target_os = "nuttx",
             all(target_os = "wasi", not(target_env = "p1")),
         )
@@ -2379,11 +2375,11 @@ impl Socket {
     ///
     /// * This will enable `SO_KEEPALIVE` on this socket, if it is not already
     ///   enabled.
-    /// * On some platforms, such as Windows, any keepalive parameters *not*
-    ///   configured by the `TcpKeepalive` struct passed to this function may be
-    ///   overwritten with their default values. Therefore, this function should
-    ///   either only be called once per socket, or the same parameters should
-    ///   be passed every time it is called.
+    /// * On some platforms, any keepalive parameters *not* configured by the
+    ///   `TcpKeepalive` struct passed to this function may be overwritten with
+    ///   their default values. Therefore, this function should either only be
+    ///   called once per socket, or the same parameters should be passed every
+    ///   time it is called.
     ///
     /// # Examples
     ///

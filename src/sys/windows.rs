@@ -22,10 +22,10 @@ use std::{process, ptr, slice};
 
 use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
 use windows_sys::Win32::Networking::WinSock::{
-    self, tcp_keepalive, FIONBIO, IN6_ADDR, IN6_ADDR_0, INVALID_SOCKET, IN_ADDR, IN_ADDR_0,
-    POLLERR, POLLHUP, POLLRDNORM, POLLWRNORM, SD_BOTH, SD_RECEIVE, SD_SEND, SIO_KEEPALIVE_VALS,
-    SOCKET_ERROR, WSABUF, WSAEMSGSIZE, WSAESHUTDOWN, WSAPOLLFD, WSAPROTOCOL_INFOW,
-    WSA_FLAG_NO_HANDLE_INHERIT, WSA_FLAG_OVERLAPPED, WSA_FLAG_REGISTERED_IO,
+    self, FIONBIO, IN6_ADDR, IN6_ADDR_0, INVALID_SOCKET, IN_ADDR, IN_ADDR_0, POLLERR, POLLHUP,
+    POLLRDNORM, POLLWRNORM, SD_BOTH, SD_RECEIVE, SD_SEND, SOCKET_ERROR, WSABUF, WSAEMSGSIZE,
+    WSAESHUTDOWN, WSAPOLLFD, WSAPROTOCOL_INFOW, WSA_FLAG_NO_HANDLE_INHERIT, WSA_FLAG_OVERLAPPED,
+    WSA_FLAG_REGISTERED_IO,
 };
 
 #[cfg(feature = "all")]
@@ -68,7 +68,7 @@ pub(crate) use windows_sys::Win32::Networking::WinSock::{
 };
 
 #[cfg(feature = "all")]
-pub(crate) use windows_sys::Win32::Networking::WinSock::TCP_KEEPCNT;
+pub(crate) use windows_sys::Win32::Networking::WinSock::{TCP_KEEPCNT, TCP_KEEPINTVL};
 // Used in `SockAddr`.
 pub(crate) use windows_sys::Win32::Networking::WinSock::{
     SOCKADDR as sockaddr, SOCKADDR_IN as sockaddr_in, SOCKADDR_IN6 as sockaddr_in6,
@@ -809,28 +809,22 @@ fn into_ms(duration: Option<Duration>) -> u32 {
 }
 
 pub(crate) fn set_tcp_keepalive(socket: RawSocket, keepalive: &TcpKeepalive) -> io::Result<()> {
-    let mut tcp_keepalive = tcp_keepalive {
-        onoff: 1,
-        keepalivetime: into_ms(keepalive.time),
-        keepaliveinterval: into_ms(keepalive.interval),
-    };
-
-    let mut out = 0;
-    syscall!(
-        WSAIoctl(
+    if keepalive.time.is_some() {
+        set_timeout_opt(
             socket,
-            SIO_KEEPALIVE_VALS,
-            &mut tcp_keepalive as *mut _ as *mut _,
-            size_of::<tcp_keepalive>() as _,
-            ptr::null_mut(),
-            0,
-            &mut out,
-            ptr::null_mut(),
-            None,
-        ),
-        PartialEq::eq,
-        SOCKET_ERROR
-    )?;
+            WinSock::IPPROTO_TCP,
+            WinSock::TCP_KEEPIDLE,
+            keepalive.time,
+        )?
+    }
+    if keepalive.interval.is_some() {
+        set_timeout_opt(
+            socket,
+            WinSock::IPPROTO_TCP,
+            WinSock::TCP_KEEPINTVL,
+            keepalive.interval,
+        )?
+    }
     if let Some(retries) = keepalive.retries {
         unsafe {
             setsockopt(
@@ -867,6 +861,14 @@ pub(crate) fn set_tcp_ack_frequency(socket: RawSocket, frequency: u8) -> io::Res
         SOCKET_ERROR
     )
     .map(|_| ())
+}
+
+#[cfg(feature = "all")]
+pub(crate) fn tcp_keepalive_time(fd: RawSocket) -> io::Result<Duration> {
+    unsafe {
+        getsockopt::<c_int>(fd, WinSock::IPPROTO_TCP, WinSock::TCP_KEEPIDLE)
+            .map(|secs| Duration::from_secs(secs as u64))
+    }
 }
 
 /// Caller must ensure `T` is the correct type for `level` and `optname`.
