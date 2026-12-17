@@ -228,6 +228,7 @@ impl Domain {
     #[cfg(all(
         feature = "all",
         any(target_arch = "x86_64", target_arch = "s390x"),
+        not(windows),
         target_env = "gnu"
     ))]
     pub const IUCV: Domain = Domain(sys::AF_IUCV);
