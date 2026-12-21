@@ -142,6 +142,24 @@ jobs:
       run: cargo hack check -Z build-std=std,panic_abort --feature-powerset --target ${MATRIX_TARGET}
     - name: Check docs
       run: RUSTDOCFLAGS="-D warnings --cfg docsrs" cargo doc -Z build-std=std,panic_abort --no-deps --all-features --target ${MATRIX_TARGET}
+  CheckTime64:
+    name: Check 64-bit time (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf]
+    env:
+      MATRIX_TARGET: ${{ matrix.target }}
+      RUSTFLAGS: --cfg=libc_unstable_time64
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - run: rustup install ${TOOLCHAIN} --target ${MATRIX_TARGET} && rustup default ${TOOLCHAIN}
+      env:
+        TOOLCHAIN: stable
+    - name: Check build with 64-bit time
+      run: cargo check --all-targets --all-features --target ${MATRIX_TARGET}
   Clippy:
     name: Clippy
     runs-on: ubuntu-latest
