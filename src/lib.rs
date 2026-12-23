@@ -451,7 +451,6 @@ pub struct TcpKeepalive {
     time: Option<Duration>,
     #[cfg(not(any(
         target_os = "openbsd",
-        target_os = "solaris",
         all(target_os = "nto", not(target_env = "nto71_iosock")),
         target_os = "espidf",
         target_os = "vita",
@@ -461,7 +460,6 @@ pub struct TcpKeepalive {
     interval: Option<Duration>,
     #[cfg(not(any(
         target_os = "openbsd",
-        target_os = "solaris",
         all(target_os = "nto", not(target_env = "nto71_iosock")),
         target_os = "espidf",
         target_os = "vita",
@@ -479,7 +477,6 @@ impl TcpKeepalive {
             time: None,
             #[cfg(not(any(
                 target_os = "openbsd",
-                target_os = "solaris",
                 all(target_os = "nto", not(target_env = "nto71_iosock")),
                 target_os = "espidf",
                 target_os = "vita",
@@ -489,7 +486,6 @@ impl TcpKeepalive {
             interval: None,
             #[cfg(not(any(
                 target_os = "openbsd",
-                target_os = "solaris",
                 all(target_os = "nto", not(target_env = "nto71_iosock")),
                 target_os = "espidf",
                 target_os = "vita",
@@ -543,6 +539,7 @@ impl TcpKeepalive {
         target_os = "cygwin",
         target_os = "nuttx",
         target_os = "redox",
+        target_os = "solaris",
         all(target_os = "wasi", not(target_env = "p1")),
     ))]
     pub const fn with_interval(self, interval: Duration) -> Self {
@@ -576,6 +573,7 @@ impl TcpKeepalive {
             target_os = "windows",
             target_os = "nuttx",
             target_os = "redox",
+            target_os = "solaris",
             all(target_os = "wasi", not(target_env = "p1")),
         )
     ))]

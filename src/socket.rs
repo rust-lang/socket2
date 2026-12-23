@@ -2325,6 +2325,7 @@ impl Socket {
             target_os = "windows",
             target_os = "nuttx",
             target_os = "redox",
+            target_os = "solaris",
             all(target_os = "wasi", not(target_env = "p1")),
         )
     ))]
@@ -2360,6 +2361,7 @@ impl Socket {
             target_os = "windows",
             target_os = "nuttx",
             target_os = "redox",
+            target_os = "solaris",
             all(target_os = "wasi", not(target_env = "p1")),
         )
     ))]
