@@ -2381,13 +2381,7 @@ impl Socket {
     ///
     /// # Notes
     ///
-    /// * This will enable `SO_KEEPALIVE` on this socket, if it is not already
-    ///   enabled.
-    /// * On some platforms, any keepalive parameters *not* configured by the
-    ///   `TcpKeepalive` struct passed to this function may be overwritten with
-    ///   their default values. Therefore, this function should either only be
-    ///   called once per socket, or the same parameters should be passed every
-    ///   time it is called.
+    /// This will enable `SO_KEEPALIVE` on this socket, if it is not already enabled.
     ///
     /// # Examples
     ///
