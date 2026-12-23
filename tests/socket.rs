@@ -1030,6 +1030,7 @@ fn tcp_keepalive() {
             target_os = "watchos",
             target_os = "windows",
             target_os = "redox",
+            target_os = "solaris",
         )
     ))]
     let params = params.with_interval(Duration::from_secs(30));
@@ -1049,6 +1050,7 @@ fn tcp_keepalive() {
             target_os = "watchos",
             target_os = "windows",
             target_os = "redox",
+            target_os = "solaris",
         )
     ))]
     let params = params.with_retries(10);
@@ -1081,6 +1083,7 @@ fn tcp_keepalive() {
             target_os = "tvos",
             target_os = "watchos",
             target_os = "redox",
+            target_os = "solaris",
         )
     ))]
     assert_eq!(
@@ -1105,6 +1108,7 @@ fn tcp_keepalive() {
             target_os = "watchos",
             target_os = "windows",
             target_os = "redox",
+            target_os = "solaris",
         )
     ))]
     assert_eq!(socket.tcp_keepalive_retries().unwrap(), 10);
