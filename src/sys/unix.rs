@@ -1037,10 +1037,12 @@ pub(crate) fn connect(fd: RawSocket, addr: &SockAddr) -> io::Result<()> {
 pub(crate) fn poll_connect(socket: &crate::Socket, timeout: Duration) -> io::Result<()> {
     let start = Instant::now();
 
+    #[allow(clippy::needless_update)]
     let mut pollfd = libc::pollfd {
         fd: socket.as_raw(),
         events: libc::POLLIN | libc::POLLOUT,
         revents: 0,
+        ..unsafe { mem::zeroed() }
     };
 
     loop {
