@@ -808,22 +808,18 @@ fn into_ms(duration: Option<Duration>) -> u32 {
     })
 }
 
+fn into_secs(duration: Duration) -> c_int {
+    min(duration.as_secs(), c_int::MAX as u64) as c_int
+}
+
 pub(crate) fn set_tcp_keepalive(socket: RawSocket, keepalive: &TcpKeepalive) -> io::Result<()> {
-    if keepalive.time.is_some() {
-        set_timeout_opt(
-            socket,
-            WinSock::IPPROTO_TCP,
-            WinSock::TCP_KEEPIDLE,
-            keepalive.time,
-        )?
+    if let Some(time) = keepalive.time {
+        let secs = into_secs(time);
+        unsafe { setsockopt(socket, WinSock::IPPROTO_TCP, WinSock::TCP_KEEPIDLE, secs)? }
     }
-    if keepalive.interval.is_some() {
-        set_timeout_opt(
-            socket,
-            WinSock::IPPROTO_TCP,
-            WinSock::TCP_KEEPINTVL,
-            keepalive.interval,
-        )?
+    if let Some(interval) = keepalive.interval {
+        let secs = into_secs(interval);
+        unsafe { setsockopt(socket, WinSock::IPPROTO_TCP, WinSock::TCP_KEEPINTVL, secs)? }
     }
     if let Some(retries) = keepalive.retries {
         unsafe {
