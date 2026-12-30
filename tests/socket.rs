@@ -1056,10 +1056,7 @@ fn tcp_keepalive() {
     // Set the parameters.
     socket.set_tcp_keepalive(&params).unwrap();
 
-    #[cfg(all(
-        feature = "all",
-        not(any(windows, target_os = "haiku", target_os = "openbsd"))
-    ))]
+    #[cfg(all(feature = "all", not(any(target_os = "haiku", target_os = "openbsd"))))]
     assert_eq!(
         socket.tcp_keepalive_time().unwrap(),
         Duration::from_secs(200)
@@ -1080,6 +1077,7 @@ fn tcp_keepalive() {
             target_os = "netbsd",
             target_os = "tvos",
             target_os = "watchos",
+            target_os = "windows",
             target_os = "redox",
         )
     ))]
