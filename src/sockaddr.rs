@@ -102,10 +102,12 @@ impl SockAddr {
     ///
     /// # Safety
     ///
-    /// Caller must ensure that the address family and length match the type of
-    /// storage address. For example if `storage.ss_family` is set to `AF_INET`
-    /// the `storage` must be initialised as `sockaddr_in`, setting the content
-    /// and length appropriately.
+    /// Caller must ensure that `0 <= len <= size_of::<SockAddrStorage>()` and
+    /// that `storage` is properly initialised up to `len` bytes. The address
+    /// family and length must match the type of storage address. For example if
+    /// `storage.ss_family` is set to `AF_INET` the `storage` must be
+    /// initialised as `sockaddr_in`, setting the content and length
+    /// appropriately.
     ///
     /// # Examples
     ///
@@ -143,6 +145,10 @@ impl SockAddr {
     /// # }
     /// ```
     pub const unsafe fn new(storage: SockAddrStorage, len: socklen_t) -> SockAddr {
+        debug_assert!(
+            len as usize <= size_of::<sockaddr_storage>(),
+            "invalid address length"
+        );
         SockAddr {
             storage: storage.storage,
             len: len as socklen_t,
@@ -160,10 +166,12 @@ impl SockAddr {
     ///
     /// # Safety
     ///
-    /// Caller must ensure that the address family and length match the type of
-    /// storage address. For example if `storage.ss_family` is set to `AF_INET`
-    /// the `storage` must be initialised as `sockaddr_in`, setting the content
-    /// and length appropriately.
+    /// Caller must ensure that `init` sets the length such that
+    /// `0 <= len <= size_of::<SockAddrStorage>()` and properly initialises
+    /// `storage` up to `len` bytes. The address family and length must match
+    /// the type of storage address. For example if `storage.ss_family` is set
+    /// to `AF_INET` the `storage` must be initialised as `sockaddr_in`, setting
+    /// the content and length appropriately.
     ///
     /// # Examples
     ///
@@ -206,10 +214,7 @@ impl SockAddr {
         // initialise it.
         let mut storage = SockAddrStorage::zeroed();
         let mut len = STORAGE_SIZE;
-        init(&mut storage, &mut len).map(|res| {
-            debug_assert!(len <= STORAGE_SIZE, "overflown address storage");
-            (res, SockAddr::new(storage, len))
-        })
+        init(&mut storage, &mut len).map(|res| (res, SockAddr::new(storage, len)))
     }
 
     /// Constructs a `SockAddr` with the family `AF_UNIX` and the provided path.
@@ -241,9 +246,13 @@ impl SockAddr {
     ///
     /// # Safety
     ///
-    /// Caller must ensure that the address up to `length` bytes are properly
-    /// initialised.
+    /// Caller must ensure that `0 <= length <= size_of::<SockAddrStorage>()`
+    /// and that the address up to `length` bytes is properly initialised.
     pub unsafe fn set_length(&mut self, length: socklen_t) {
+        debug_assert!(
+            length as usize <= size_of::<sockaddr_storage>(),
+            "invalid address length"
+        );
         self.len = length;
     }
 
@@ -679,5 +688,44 @@ mod tests {
         let mut hasher = DefaultHasher::new();
         x.hash(&mut hasher);
         hasher.finish()
+    }
+
+    #[cfg(all(windows, debug_assertions))]
+    #[test]
+    #[should_panic(expected = "invalid address length")]
+    fn try_init_negative_len() {
+        let _ = unsafe {
+            SockAddr::try_init(|_, len| {
+                *len = -1;
+                Ok(())
+            })
+        };
+    }
+
+    #[cfg(all(windows, debug_assertions))]
+    #[test]
+    #[should_panic(expected = "invalid address length")]
+    fn new_negative_len() {
+        let _ = unsafe { SockAddr::new(SockAddrStorage::zeroed(), -1) };
+    }
+
+    #[cfg(all(windows, debug_assertions))]
+    #[test]
+    #[should_panic(expected = "invalid address length")]
+    fn set_length_negative_len() {
+        let mut addr = unsafe { SockAddr::new(SockAddrStorage::zeroed(), 0) };
+        unsafe { addr.set_length(-1) };
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "invalid address length")]
+    fn try_init_overflow_len() {
+        let _ = unsafe {
+            SockAddr::try_init(|_, len| {
+                *len = size_of::<SockAddrStorage>() as socklen_t + 1;
+                Ok(())
+            })
+        };
     }
 }
